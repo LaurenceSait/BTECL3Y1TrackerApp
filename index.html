@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assignment Tracker — BTEC Level 3 Motorsport Engineering</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #ffffff;
+    --bg-2:      #f5f5f3;
+    --bg-3:      #ededea;
+    --text:      #1a1a18;
+    --text-2:    #6b6b67;
+    --text-3:    #9b9b96;
+    --border:    rgba(0,0,0,0.10);
+    --border-2:  rgba(0,0,0,0.18);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --green:     #3B6D11;
+    --green-bg:  #EAF3DE;
+    --amber:     #7B5800;
+    --amber-bg:  #FFF3CC;
+    --blue:      #185FA5;
+    --blue-bg:   #E6F1FB;
+    --p-col:     #185FA5;
+    --m-col:     #BA7517;
+    --d-col:     #3B6D11;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:       #1c1c1a;
+      --bg-2:     #252523;
+      --bg-3:     #2e2e2b;
+      --text:     #f0efe8;
+      --text-2:   #9b9b96;
+      --text-3:   #6b6b67;
+      --border:   rgba(255,255,255,0.10);
+      --border-2: rgba(255,255,255,0.18);
+      --green:    #97C459;
+      --green-bg: #173404;
+      --amber:    #FAC775;
+      --amber-bg: #412402;
+      --blue:     #85B7EB;
+      --blue-bg:  #042C53;
+      --p-col:    #85B7EB;
+      --m-col:    #EF9F27;
+      --d-col:    #97C459;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    background: var(--bg-2);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 1.75rem;
+  }
+  .header-title { font-size: 20px; font-weight: 600; color: var(--text); }
+  .header-sub   { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+  .btn-reset {
+    font-size: 12px;
+    padding: 6px 14px;
+    border: 0.5px solid var(--border-2);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-reset:hover { background: var(--bg-3); color: var(--text); }
+
+  /* ── Summary cards ── */
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 600px) {
+    .summary-row { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  }
+  .summary-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+  }
+  .summary-card .s-label { font-size: 12px; color: var(--text-2); margin-bottom: 4px; }
+  .summary-card .s-value { font-size: 22px; font-weight: 600; color: var(--text); }
+  .summary-card .s-sub   { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .grades-inline {
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .grades-inline span { font-size: 16px; font-weight: 600; }
+
+  /* ── Filter ── */
+  .filter-row {
+    display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap;
+  }
+  .filter-btn {
+    font-size: 12px;
+    padding: 5px 13px;
+    border: 0.5px solid var(--border);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--border-2); color: var(--text); }
+  .filter-btn.active {
+    background: var(--bg-3);
+    color: var(--text);
+    border-color: var(--border-2);
+  }
+
+  /* ── Grid ── */
+  .units-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 14px;
+  }
+
+  /* ── Unit card ── */
+  .unit-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .unit-card:hover { border-color: var(--border-2); }
+
+  .unit-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 14px 16px 12px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .unit-code  { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+  .unit-title { font-size: 14px; font-weight: 500; color: var(--text); line-height: 1.35; }
+
+  .unit-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 20px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-none { background: var(--bg-3); color: var(--text-3); }
+  .badge-prog { background: var(--amber-bg); color: var(--amber); }
+  .badge-done { background: var(--green-bg); color: var(--green); }
+
+  /* ── Progress bar ── */
+  .progress-wrap { padding: 12px 16px 0; }
+  .progress-track {
+    height: 5px;
+    border-radius: 99px;
+    background: var(--bg-3);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: #639922;
+    transition: width 0.35s ease;
+  }
+  .progress-label {
+    font-size: 11px;
+    color: var(--text-3);
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  /* ── Assignments ── */
+  .assignments { padding: 8px 12px 10px; }
+
+  .asgn-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 4px;
+    border-bottom: 0.5px solid var(--border);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.1s;
+    user-select: none;
+  }
+  .asgn-row:last-child { border-bottom: none; }
+  .asgn-row:hover { background: var(--bg-2); }
+
+  .check-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-2);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    background: transparent;
+  }
+  .check-dot.on {
+    background: #639922;
+    border-color: #639922;
+  }
+  .check-dot.on::after {
+    content: '';
+    display: block;
+    width: 4px;
+    height: 7px;
+    border-right: 2px solid white;
+    border-bottom: 2px solid white;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+
+  .asgn-label {
+    flex: 1;
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.35;
+  }
+  .asgn-label.struck {
+    color: var(--text-3);
+    text-decoration: line-through;
+  }
+
+  .grade-select {
+    font-size: 12px;
+    padding: 3px 6px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .grade-select:focus { outline: none; border-color: var(--border-2); }
+
+  .no-results {
+    font-size: 13px;
+    color: var(--text-2);
+    padding: 1rem 0;
+  }
+
+  /* ── Overall progress bar ── */
+  .overall-bar-wrap {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 1.5rem;
+  }
+  .overall-bar-track {
+    height: 8px;
+    background: var(--bg-3);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .overall-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #639922, #97C459);
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+  .overall-bar-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-3);
+    margin-top: 5px;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div>
+      <div class="header-title">Assignment Tracker</div>
+      <div class="header-sub">BTEC Level 3 — Motorsport Engineering</div>
+    </div>
+    <button class="btn-reset" onclick="resetAll()">Reset all</button>
+  </div>
+
+  <div class="summary-row" id="summaryRow"></div>
+
+  <div class="overall-bar-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:13px;font-weight:500;color:var(--text);">Overall completion</span>
+      <span style="font-size:13px;color:var(--text-2);" id="overallPct">0%</span>
+    </div>
+    <div class="overall-bar-track">
+      <div class="overall-bar-fill" id="overallFill" style="width:0%"></div>
+    </div>
+    <div class="overall-bar-labels">
+      <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+    </div>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">All units</button>
+    <button class="filter-btn" data-filter="in-progress" onclick="setFilter('in-progress',this)">In progress</button>
+    <button class="filter-btn" data-filter="complete" onclick="setFilter('complete',this)">Complete</button>
+    <button class="filter-btn" data-filter="not-started" onclick="setFilter('not-started',this)">Not started</button>
+  </div>
+
+  <div class="units-grid" id="unitsGrid"></div>
+
+</div>
+
+<script>
+const UNITS = [
+  {
+    id: 'u44', code: 'Unit 44', name: 'Motorsport Vehicle Maintenance',
+    assignments: [
+      { id: 'u44-a1', label: 'Assignment 1 — Routine maintenance procedures' },
+      { id: 'u44-a2', label: 'Assignment 2 — Scheduled servicing operations' },
+      { id: 'u44-a3', label: 'Assignment 3 — Component inspection and reporting' },
+      { id: 'u44-a4', label: 'Assignment 4 — Maintenance planning and evaluation' },
+    ]
+  },
+  {
+    id: 'u48', code: 'Unit 48', name: 'Vehicle Electrical Charging and Starting Systems',
+    assignments: [
+      { id: 'u48-a1', label: 'Assignment 1 — Batteries and how they work' },
+      { id: 'u48-a2', label: 'Assignment 2 — Cranking the engine' },
+      { id: 'u48-a3', label: 'Assignment 3 — Charging the battery' },
+      { id: 'u48-a4', label: 'Assignment 4 — Diagnose and fix' },
+    ]
+  },
+  {
+    id: 'u53', code: 'Unit 53', name: 'Transmission Systems',
+    assignments: [
+      { id: 'u53-a1', label: 'Assignment 1 — Manual transmission systems' },
+      { id: 'u53-a2', label: 'Assignment 2 — Automatic and semi-automatic systems' },
+      { id: 'u53-a3', label: 'Assignment 3 — Diagnosis and rectification' },
+    ]
+  },
+  {
+    id: 'u54', code: 'Unit 54', name: 'Operation of Vehicle Chassis Systems',
+    assignments: [
+      { id: 'u54-a1', label: 'Assignment 1 — Power to the wheels' },
+      { id: 'u54-a2', label: 'Assignment 2 — Steering systems' },
+      { id: 'u54-a3', label: 'Assignment 3 — Riding the bumps' },
+      { id: 'u54-a4', label: 'Assignment 4 — Stopping the vehicle' },
+    ]
+  },
+  {
+    id: 'u1', code: 'Unit 1', name: 'Engineering Principles',
+    assignments: [
+      { id: 'u1-a1', label: 'Assignment 1 — Static and dynamic engineering systems' },
+      { id: 'u1-a2', label: 'Assignment 2 — Thermodynamic and fluid systems' },
+      { id: 'u1-a3', label: 'Assignment 3 — AC/DC circuit theory and applications' },
+    ]
+  },
+  {
+    id: 'u2', code: 'Unit 2', name: 'Communicating in Engineering',
+    assignments: [
+      { id: 'u2-a1', label: 'Assignment 1 — Engineering drawing and interpretation' },
+      { id: 'u2-a2', label: 'Assignment 2 — Technical written communication' },
+      { id: 'u2-a3', label: 'Assignment 3 — Presentation of engineering information' },
+    ]
+  },
+];
+
+const GRADES = ['—', 'P', 'M', 'D'];
+const STORE_KEY = 'btecTracker_v1';
+
+let state = {};
+let currentFilter = 'all';
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORE_KEY);
+    if (saved) state = JSON.parse(saved);
+  } catch(e) {}
+  UNITS.forEach(u => u.assignments.forEach(a => {
+    if (!state[a.id]) state[a.id] = { done: false, grade: '—' };
+  }));
+}
+
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function getUnitStatus(unit) {
+  const total = unit.assignments.length;
+  const done  = unit.assignments.filter(a => state[a.id]?.done).length;
+  if (done === 0)     return 'not-started';
+  if (done === total) return 'complete';
+  return 'in-progress';
+}
+
+function getStats() {
+  let totalA = 0, doneA = 0, gP = 0, gM = 0, gD = 0;
+  UNITS.forEach(u => u.assignments.forEach(a => {
+    totalA++;
+    const s = state[a.id];
+    if (s?.done) doneA++;
+    if (s?.grade === 'P') gP++;
+    if (s?.grade === 'M') gM++;
+    if (s?.grade === 'D') gD++;
+  }));
+  return { totalA, doneA, gP, gM, gD };
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function resetAll() {
+  if (!confirm('Reset all progress? This cannot be undone.')) return;
+  UNITS.forEach(u => u.assignments.forEach(a => {
+    state[a.id] = { done: false, grade: '—' };
+  }));
+  saveState();
+  render();
+}
+
+function toggleDone(aId) {
+  state[aId].done = !state[aId].done;
+  if (!state[aId].done) state[aId].grade = '—';
+  saveState();
+  render();
+}
+
+function setGrade(aId, grade, event) {
+  event.stopPropagation();
+  state[aId].grade = grade;
+  if (grade !== '—') state[aId].done = true;
+  saveState();
+  render();
+}
+
+function render() {
+  renderSummary();
+  renderGrid();
+}
+
+function renderSummary() {
+  const { totalA, doneA, gP, gM, gD } = getStats();
+  const pct = totalA ? Math.round((doneA / totalA) * 100) : 0;
+  const unitsComplete = UNITS.filter(u => getUnitStatus(u) === 'complete').length;
+  const unitsInProg   = UNITS.filter(u => getUnitStatus(u) === 'in-progress').length;
+
+  document.getElementById('summaryRow').innerHTML = `
+    <div class="summary-card">
+      <div class="s-label">Assignments submitted</div>
+      <div class="s-value">${doneA}<span style="font-size:14px;font-weight:400;color:var(--text-2)"> / ${totalA}</span></div>
+      <div class="s-sub">${pct}% complete</div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">Units complete</div>
+      <div class="s-value">${unitsComplete}<span style="font-size:14px;font-weight:400;color:var(--text-2)"> / ${UNITS.length}</span></div>
+      <div class="s-sub">${unitsInProg} in progress</div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">Grades recorded</div>
+      <div class="s-value grades-inline">
+        <span style="color:var(--p-col)">${gP}P</span>
+        <span style="color:var(--m-col)">${gM}M</span>
+        <span style="color:var(--d-col)">${gD}D</span>
+      </div>
+      <div class="s-sub">pass · merit · distinction</div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">Remaining</div>
+      <div class="s-value">${totalA - doneA}</div>
+      <div class="s-sub">assignments to go</div>
+    </div>
+  `;
+
+  document.getElementById('overallPct').textContent = pct + '%';
+  document.getElementById('overallFill').style.width = pct + '%';
+}
+
+function renderGrid() {
+  const grid = document.getElementById('unitsGrid');
+  grid.innerHTML = '';
+
+  let shown = 0;
+
+  UNITS.forEach(unit => {
+    const status = getUnitStatus(unit);
+    if (currentFilter !== 'all' && status !== currentFilter) return;
+    shown++;
+
+    const total = unit.assignments.length;
+    const done  = unit.assignments.filter(a => state[a.id]?.done).length;
+    const pct   = total ? Math.round((done / total) * 100) : 0;
+
+    const badgeClass = status === 'complete' ? 'badge-done' : status === 'in-progress' ? 'badge-prog' : 'badge-none';
+    const badgeText  = status === 'complete' ? 'Complete'   : status === 'in-progress' ? 'In progress' : 'Not started';
+
+    const card = document.createElement('div');
+    card.className = 'unit-card';
+
+    const rows = unit.assignments.map(a => {
+      const s     = state[a.id] || { done: false, grade: '—' };
+      const isDone = s.done;
+      const grade  = s.grade || '—';
+      const gradeColor = grade === 'P' ? 'var(--p-col)' : grade === 'M' ? 'var(--m-col)' : grade === 'D' ? 'var(--d-col)' : 'var(--text-2)';
+      const opts = GRADES.map(g => `<option value="${g}"${grade === g ? ' selected' : ''}>${g}</option>`).join('');
+
+      return `
+        <div class="asgn-row" onclick="toggleDone('${a.id}')">
+          <div class="check-dot ${isDone ? 'on' : ''}"></div>
+          <div class="asgn-label ${isDone ? 'struck' : ''}">${a.label}</div>
+          <select class="grade-select" style="color:${gradeColor}" onclick="event.stopPropagation()" onchange="setGrade('${a.id}', this.value, event)">
+            ${opts}
+          </select>
+        </div>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="unit-header">
+        <div>
+          <div class="unit-code">${unit.code}</div>
+          <div class="unit-title">${unit.name}</div>
+        </div>
+        <span class="unit-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${pct}%"></div>
+        </div>
+        <div class="progress-label">${done} of ${total} submitted</div>
+      </div>
+      <div class="assignments">${rows}</div>`;
+
+    grid.appendChild(card);
+  });
+
+  if (shown === 0) {
+    grid.innerHTML = '<p class="no-results">No units match this filter.</p>';
+  }
+}
+
+loadState();
+render();
+</script>
+</body>
+</html>
